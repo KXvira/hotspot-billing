@@ -1,0 +1,39 @@
+{
+  "name": "hotspot-billing",
+  "version": "1.0.0",
+  "description": "Doreen Portal M-Pesa Billing System",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "NODE_ENV=development node index.js",
+    "test": "node test.js",
+    "docker:build": "docker build -t doreen-portal:latest .",
+    "docker:run": "docker run -d --name doreen-portal --restart unless-stopped -p 3000:3000 --env-file .env doreen-portal:latest",
+    "docker:stop": "docker stop doreen-portal && docker rm doreen-portal",
+    "docker:logs": "docker logs -f doreen-portal",
+    "compose:up": "docker-compose up -d",
+    "compose:down": "docker-compose down",
+    "compose:logs": "docker-compose logs -f",
+    "db:init": "psql $DATABASE_URL -f database.sql"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KXvira/hotspot-billing.git"
+  },
+  "keywords": [
+    "mikrotik",
+    "mpesa",
+    "hotspot"
+  ],
+  "author": "Xvira",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "axios": "^1.13.2",
+    "express": "^5.2.1",
+    "pg": "^8.17.1",
+    "dotenv": "^16.4.0",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2"
+  }
+}

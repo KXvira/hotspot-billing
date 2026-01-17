@@ -1,0 +1,99 @@
+# MikroTik Configuration for Doreen Portal
+# Copy and paste these commands into your MikroTik terminal
+
+# ============================================
+# 1. ENABLE REST API
+# ============================================
+/ip service
+set api disabled=no
+set api-ssl disabled=no
+
+# ============================================
+# 2. CREATE FIREWALL RULE FOR RASPBERRY PI
+# ============================================
+/ip firewall filter
+add chain=input \
+    src-address=192.168.88.10 \
+    dst-port=80,443 \
+    protocol=tcp \
+    action=accept \
+    comment="Allow Pi to access REST API"
+
+# ============================================
+# 3. CONFIGURE HOTSPOT (if not already done)
+# ============================================
+# Replace 'ether2' with your actual LAN interface
+
+# Create IP pool for hotspot clients
+/ip pool
+add name=hotspot-pool ranges=192.168.88.100-192.168.88.200
+
+# Create DHCP server
+/ip dhcp-server
+add address-pool=hotspot-pool interface=ether2 name=hotspot-dhcp disabled=no
+
+# Add DHCP network
+/ip dhcp-server network
+add address=192.168.88.0/24 gateway=192.168.88.1 dns-server=8.8.8.8,8.8.4.4
+
+# Create hotspot profile
+/ip hotspot profile
+add name=doreen-profile \
+    login-by=mac,http-pap \
+    use-radius=no
+
+# Create hotspot server
+/ip hotspot
+add name=doreen-hotspot \
+    interface=ether2 \
+    address-pool=hotspot-pool \
+    profile=doreen-profile
+
+# ============================================
+# 4. CONFIGURE WALLED GARDEN
+# ============================================
+# Allow access to payment portal without authentication
+/ip hotspot walled-garden
+add dst-host=192.168.88.10 action=accept comment="Allow access to Doreen Portal"
+
+# ============================================
+# 5. CONFIGURE HOTSPOT LOGIN PAGE
+# ============================================
+# Option A: Redirect to Doreen Portal with MAC parameter
+/ip hotspot profile
+set doreen-profile html-directory=hotspot login-by=mac,http-pap
+
+# Upload custom login.html that redirects to:
+# http://192.168.88.10:3000/?mac=$(mac)
+
+# ============================================
+# 6. CREATE TEST USER (for initial testing)
+# ============================================
+/ip hotspot user
+add name=test password=test profile=default
+
+# ============================================
+# 7. VERIFY CONFIGURATION
+# ============================================
+# Check hotspot status
+/ip hotspot print
+
+# Check active connections
+/ip hotspot active print
+
+# Check service status
+/ip service print
+
+# ============================================
+# 8. TEST REST API ACCESS
+# ============================================
+# From Raspberry Pi terminal, run:
+# curl -u admin:your_password http://192.168.88.1/rest/system/resource
+
+# ============================================
+# NOTES:
+# ============================================
+# - Replace 'ether2' with your actual LAN interface name
+# - Update 'your_password' with your actual admin password
+# - Ensure static IP 192.168.88.10 is set on Raspberry Pi
+# - For custom login page, see: /ip hotspot walled-garden ip

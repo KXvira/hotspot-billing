@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  doreen-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: doreen-portal
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+      - MPESA_CONSUMER_KEY=${MPESA_CONSUMER_KEY}
+      - MPESA_CONSUMER_SECRET=${MPESA_CONSUMER_SECRET}
+      - MPESA_PASSKEY=${MPESA_PASSKEY}
+      - MPESA_SHORTCODE=${MPESA_SHORTCODE}
+      - MPESA_ENVIRONMENT=${MPESA_ENVIRONMENT}
+      - CALLBACK_URL=${CALLBACK_URL}
+      - MIKROTIK_URL=${MIKROTIK_URL}
+      - MIKROTIK_USER=${MIKROTIK_USER}
+      - MIKROTIK_PASSWORD=${MIKROTIK_PASSWORD}
+      - PORT=3000
+    networks:
+      - doreen-network
+    depends_on:
+      - postgres
+    healthcheck:
+      test: [ "CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: doreen-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=doreen_portal
+      - POSTGRES_USER=doreen_user
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - doreen-network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U doreen_user -d doreen_portal" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  doreen-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local

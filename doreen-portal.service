@@ -1,0 +1,27 @@
+[Unit]
+Description=Doreen Portal WiFi Billing System
+Documentation=https://github.com/KXvira/hotspot-billing
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/doreen-portal
+Environment="NODE_ENV=production"
+EnvironmentFile=/home/pi/doreen-portal/.env
+ExecStart=/usr/bin/node /home/pi/doreen-portal/index.js
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=doreen-portal
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/home/pi/doreen-portal
+
+[Install]
+WantedBy=multi-user.target
